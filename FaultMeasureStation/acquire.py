@@ -390,6 +390,7 @@ def _read_ascii_block(ser: serial.Serial,
         if not chunk:
             time.sleep(0.005)
 
+    subprocess.run(["say", "L'acquisizione si è bloccato"], check=False)
     raise TimeoutError(
         f"Timed out reading ASCII block "
         f"({len(samples)}/{expected} samples before the ':' terminator)"

@@ -274,8 +274,7 @@ def plot(path, t, y, ch3, r, cfg):
     fig.savefig(path,dpi=110)
     plt.close(fig)
 
-
-def export_filtered(folder, out, rows, max_good):
+def export_filtered(folder, out, rows, max_good, skip_review=False):
     """Copy selected raw CSV rows, aligned by ID; never modify source files."""
     paths = sorted(folder.glob('scope_ch*.csv')) + sorted(folder.glob('bodyguard_adc*.csv'))
     indexes = {}
@@ -317,7 +316,11 @@ def export_filtered(folder, out, rows, max_good):
                     print(f"Grafico: {out / r['plot']}")
                 while True:
                     try:
-                        answer = input('Includere questa traccia nei CSV filtrati? [s/n]: ').strip().lower()
+                        if(skip_review):
+                            answer = 'n'
+                            print(f"Skipping review for {rid}. Automatically rejecting the trace.")
+                        else:
+                            answer = input('Includere questa traccia nei CSV filtrati? [s/n]: ').strip().lower()
                     except EOFError as e:
                         raise ValueError('Decisione review mancante: esportazione annullata; report conservati.') from e
                     if answer in ('s', 'si', 'sì', 'y', 'yes', 'n', 'no'):
@@ -365,6 +368,8 @@ def main(argv=None):
     p.add_argument('--recovery-window-us', nargs=2, type=float, default=(-20., 0.),
                    metavar=('START', 'END'), help='Finestra relativa al recovery [µs]')
     p.add_argument('--adc-sample-rate', type=float, default=5e6, help='Campionamento ADC [Hz]')
+    p.add_argument("--skip-review", action='store_true',
+                        help="Do not ask for manual review of traces that are not automatically discarded or kept. Useful for batch processing.")
     for k,v in asdict(Settings()).items():
         p.add_argument('--'+k.replace('_','-'),type=float,default=v)
     a=p.parse_args(argv)
@@ -448,7 +453,7 @@ def main(argv=None):
             content.append('<img loading="lazy" src="'+r['plot']+'">')
     (out/'report.html').write_text('\n'.join(content))
     print(json.dumps(summary['counts']),f'\nReport: {out / "report.html"}')
-    summary['export'] = export_filtered(a.folder, out, rows, a.max_good)
+    summary['export'] = export_filtered(a.folder, out, rows, a.max_good, a.skip_review)
     (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
     with (out/'report.html').open('a') as f:
         f.write(f"<p>Tracce esportate: {summary['export']['exported']} / {a.max_good}. "
