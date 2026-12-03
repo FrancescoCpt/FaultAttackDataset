@@ -69,6 +69,8 @@ typedef enum {
 /* USER CODE BEGIN PD */
 #define NUM_SAMPLES 6000
 
+#define ASSESSMENT_MODE 0
+
 /*
  * PRE_TRIGGER_GUARD
  * -----------------
